@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cascadia="https://github.com/simonebortolin/CascadiaUI"
+             xmlns:vm="using:CascadiaUI.Gallery.ViewModels"
+             x:Class="CascadiaUI.Gallery.Views.SeekArcPage"
+             x:DataType="vm:SeekArcPageViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="28,24" Spacing="20">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h1" Text="Seek arc" />
+        <TextBlock Classes="secondary" Text="A circular slider. Drag the thumb, press the ring, or use the arrow, Page, Home and End keys." />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,20,*">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h3" Text="Default" />
+            <Panel>
+              <cascadia:SeekArc Width="220" Height="220" Value="{Binding Volume}" />
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Classes="h1" HorizontalAlignment="Center" Text="{Binding Volume, StringFormat={}{0:0}%}" />
+                <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Volume" />
+              </StackPanel>
+            </Panel>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h3" Text="Thick, from -100 to 100 in steps of 10" />
+            <Panel>
+              <cascadia:SeekArc Width="220" Height="220" StrokeThickness="18" ThumbSize="26"
+                                Minimum="-100" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True"
+                                Value="{Binding Balance}" />
+              <TextBlock Classes="h1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Text="{Binding Balance, StringFormat={}{0:0}}" />
+            </Panel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h3" Text="Variants" />
+          <WrapPanel ItemSpacing="32" LineSpacing="16">
+            <StackPanel Spacing="8">
+              <cascadia:SeekArc Width="120" Height="120" StartAngle="0" SweepAngle="360" Maximum="360" Value="{Binding Hue}" />
+              <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Full circle" />
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <cascadia:SeekArc Width="120" Height="120" StartAngle="150" IsDirectionReversed="True" Value="35" />
+              <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Counterclockwise" />
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <cascadia:SeekArc Width="120" Height="120" StrokeThickness="10" IsReadOnly="True" Value="{Binding Volume}" />
+              <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Read-only gauge" />
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <cascadia:SeekArc Width="120" Height="120" IsEnabled="False" Value="50" />
+              <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Disabled" />
+            </StackPanel>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

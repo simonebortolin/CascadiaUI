@@ -19,6 +19,7 @@ into one look that feels at home on Windows, macOS, Linux and Android:
 - **macOS touches.** Segmented "pill" tabs, rounded inset list rows, a soft focus ring on text fields, flat cards.
 - **Native caption buttons.** Windows keeps its own (snap layouts work), macOS keeps the traffic lights, and on Linux the theme draws flat Terminal-like ones.
 - **Feedback controls.** `BusyArea`, `ProgressRing` and toast notifications (`ToastHost` + `ToastManager`).
+- **Seek arc.** `SeekArc`, a circular slider that also works as a read-only gauge.
 
 It is built on top of Avalonia's `FluentTheme`. Every stock control keeps Fluent's tested templates,
 and Cascadia re-skins them through resources. Cascadia's own templates replace only the controls whose look
@@ -31,6 +32,7 @@ differs too much (tabs, window, busy overlay, toasts).
 | ![Tabs, light](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/03-tabs-light.png) | ![Tabs, dark](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/03-tabs-dark.png) |
 | ![Feedback, light](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/04-feedback-light.png) | ![Feedback, dark](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/04-feedback-dark.png) |
 | ![Text and surfaces, light](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/05-text-surfaces-light.png) | ![Text and surfaces, dark](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/05-text-surfaces-dark.png) |
+| ![Seek arc, light](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/06-seek-arc-light.png) | ![Seek arc, dark](https://raw.githubusercontent.com/simonebortolin/CascadiaUI/main/docs/screenshots/06-seek-arc-dark.png) |
 
 ### In use
 
@@ -112,6 +114,27 @@ look used for in-page navigation.
 public ToastManager Toasts { get; } = new();
 Toasts.Show("Printed", "Label sent.", ToastSeverity.Success);    // auto-dismisses; click to dismiss
 ```
+
+## Seek arc
+
+```xml
+<Panel>
+  <cascadia:SeekArc Minimum="0" Maximum="100" Value="{Binding Volume}" />
+  <TextBlock Classes="h1" HorizontalAlignment="Center" VerticalAlignment="Center"
+             Text="{Binding Volume, StringFormat={}{0:0}}" />
+</Panel>
+```
+
+A `RangeBase` like `Slider`: `Value` binds two-way and the keyboard and screen readers work.
+
+- **Shape**: `StartAngle` (degrees clockwise from the top), `SweepAngle` (up to 360),
+  `IsDirectionReversed`, `StrokeThickness`, `ThumbSize`.
+- **Colours**: `Foreground` (selected part), `TrackBrush`, `ThumbBrush`.
+- **Steps**: `TickFrequency` with `IsSnapToTickEnabled="True"`.
+- **Gauge**: `IsReadOnly="True"` hides the thumb and ignores input.
+- **Final value**: `IsDragging` turns false when the user releases the thumb.
+
+It is the Avalonia counterpart of [MaterialSeekArc](https://github.com/simonebortolin/MaterialSeekArc) for Android.
 
 ## Style classes
 
