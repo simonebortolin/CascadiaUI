@@ -36,6 +36,9 @@
                 <cascadia:ProgressRing />
                 <cascadia:ProgressRing Width="20" Height="20" StrokeThickness="2.5" />
                 <cascadia:ProgressRing Width="40" Height="40" StrokeThickness="4" />
+                <cascadia:ProgressRing Width="40" Height="40" StrokeThickness="4" IsIndeterminate="False" Value="62" />
+                <cascadia:ProgressRing Width="40" Height="40" StrokeThickness="4" IsIndeterminate="False" Value="62"
+                                       StartAngle="210" SweepAngle="300" />
               </StackPanel>
               <ProgressBar Value="62" />
               <ProgressBar IsIndeterminate="True" />

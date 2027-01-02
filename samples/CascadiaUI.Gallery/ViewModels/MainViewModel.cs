@@ -92,6 +92,18 @@ public sealed partial class FeedbackPageViewModel(ToastManager toasts) : PageVie
 
 public sealed class TypographyPageViewModel() : PageViewModel("Text & surfaces");
 
+public sealed partial class SeekArcPageViewModel() : PageViewModel("Seek arc")
+{
+    [ObservableProperty]
+    public partial double Volume { get; set; } = 62;
+
+    [ObservableProperty]
+    public partial double Balance { get; set; } = -40;
+
+    [ObservableProperty]
+    public partial double Hue { get; set; } = 90;
+}
+
 public sealed class ScratchPageViewModel(int number) : PageViewModel($"Scratch {number}")
 {
     public string Body { get; } = $"A tab added with the + button (#{number}). Drag it around, middle-click or × to close it.";
@@ -115,6 +127,7 @@ public sealed partial class MainViewModel : ObservableObject
             new TabsPageViewModel(),
             new FeedbackPageViewModel(Toasts),
             new TypographyPageViewModel(),
+            new SeekArcPageViewModel(),
         ];
         SelectedPage = Pages[0];
     }

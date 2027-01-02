@@ -507,17 +507,42 @@
   </ControlTheme>
 
   <!-- ===================================================================================
+       SeekArc (draws itself, so the theme only sets its properties)
+       =================================================================================== -->
+
+  <ControlTheme x:Key="{x:Type controls:SeekArc}" TargetType="controls:SeekArc">
+    <Setter Property="Foreground" Value="{DynamicResource CascadiaAccentBrush}" />
+    <Setter Property="TrackBrush" Value="{DynamicResource CascadiaTrackFillBrush}" />
+    <Setter Property="ThumbBrush" Value="{DynamicResource CascadiaAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CascadiaTextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="AnimationDuration" Value="0:0:0.2" />
+    <Setter Property="Width" Value="160" />
+    <Setter Property="Height" Value="160" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Style Selector="^:focus-visible">
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+
+  <!-- ===================================================================================
        Feedback: ProgressRing, BusyArea, toasts
        =================================================================================== -->
 
   <ControlTheme x:Key="{x:Type controls:ProgressRing}" TargetType="controls:ProgressRing">
     <Setter Property="Foreground" Value="{DynamicResource CascadiaAccentBrush}" />
+    <Setter Property="TrackBrush" Value="{DynamicResource CascadiaTrackFillBrush}" />
+    <Setter Property="AnimationDuration" Value="0:0:0.2" />
     <Setter Property="Width" Value="28" />
     <Setter Property="Height" Value="28" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Panel>
-          <Ellipse Stroke="{DynamicResource CascadiaTrackFillBrush}"
+        <!-- The spinner: with a value the control draws itself -->
+        <Panel Name="PART_Spinner">
+          <Ellipse Stroke="{TemplateBinding TrackBrush}"
                    StrokeThickness="{TemplateBinding StrokeThickness}" />
           <Arc Name="PART_Arc"
                Stroke="{TemplateBinding Foreground}"
@@ -533,10 +558,13 @@
         </Panel>
       </ControlTemplate>
     </Setter>
+    <Style Selector="^:not(:indeterminate) /template/ Panel#PART_Spinner">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="^:not(:active) /template/ Arc#PART_Arc">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="^:active /template/ Arc#PART_Arc">
+    <Style Selector="^:active:indeterminate /template/ Arc#PART_Arc">
       <Style.Animations>
         <Animation Duration="0:0:0.9" IterationCount="INFINITE">
           <KeyFrame Cue="0%">
