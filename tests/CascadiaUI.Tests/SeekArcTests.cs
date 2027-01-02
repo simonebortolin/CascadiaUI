@@ -9,13 +9,12 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using CascadiaUI.Controls;
+using static CascadiaUI.Tests.ArcTesting;
 
 namespace CascadiaUI.Tests;
 
 public class SeekArcTests
 {
-    private const double Center = 100;
-
     /// <summary>A 200x200 arc filling its window: full circle from the top, pure colours.</summary>
     private static (Window Window, SeekArc Arc) Show(Action<SeekArc>? setup = null)
     {
@@ -36,13 +35,6 @@ public class SeekArcTests
         return (window, arc);
     }
 
-    /// <summary>The window point at an angle, clockwise from the top.</summary>
-    private static Point At(double degrees, double radius = 90)
-    {
-        var radians = degrees * Math.PI / 180;
-        return new Point(Center + radius * Math.Sin(radians), Center - radius * Math.Cos(radians));
-    }
-
     private static void Tap(Window window, double degrees, double radius = 90)
     {
         window.MouseDown(At(degrees, radius), MouseButton.Left);
@@ -58,22 +50,6 @@ public class SeekArcTests
         }
 
         window.MouseUp(At(degrees[^1]), MouseButton.Left);
-    }
-
-    private static Func<double, double, Color> Render(Window window)
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        var frame = window.CaptureRenderedFrame()!;
-        return (degrees, radius) =>
-        {
-            var point = At(degrees, radius);
-            using var buffer = frame.Lock();
-            var pixel = System.Runtime.InteropServices.Marshal.ReadInt32(
-                buffer.Address + (int)point.Y * buffer.RowBytes + (int)point.X * 4);
-            byte a = (byte)(pixel & 255), b = (byte)(pixel >> 8 & 255), c = (byte)(pixel >> 16 & 255);
-            return buffer.Format == PixelFormat.Bgra8888 ? Color.FromRgb(c, b, a) : Color.FromRgb(a, b, c);
-        };
     }
 
     [Test]
@@ -210,17 +186,6 @@ public class SeekArcTests
     }
 
     [Test]
-    public async Task ReadOnly_IgnoresPointerAndKeyboard()
-    {
-        var (window, arc) = Show(a => { a.Value = 30; a.IsReadOnly = true; });
-        Tap(window, 180);
-        arc.Focus();
-        window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
-        await Assert.That(arc.Value).IsEqualTo(30);
-        window.Close();
-    }
-
-    [Test]
     public async Task Keyboard_MovesTheValue()
     {
         var (window, arc) = Show(a => { a.Value = 50; a.SmallChange = 1; a.LargeChange = 10; });
@@ -285,15 +250,6 @@ public class SeekArcTests
         await Assert.That(color(180, 90)).IsEqualTo(Colors.White);
         await Assert.That(color(0, 90)).IsEqualTo(Colors.Red);
         await Assert.That(color(150, 90)).IsEqualTo(Colors.Blue);
-        window.Close();
-    }
-
-    [Test]
-    public async Task Render_ReadOnly_HasNoThumb()
-    {
-        var (window, _) = Show(a => { a.Value = 50; a.IsReadOnly = true; });
-        var color = Render(window);
-        await Assert.That(color(175, 90)).IsEqualTo(Colors.Red);
         window.Close();
     }
 
@@ -397,8 +353,6 @@ public class SeekArcTests
         await Assert.That(range!.IsReadOnly).IsFalse();
         range.SetValue(40);
         await Assert.That(arc.Value).IsEqualTo(40);
-        arc.IsReadOnly = true;
-        await Assert.That(range.IsReadOnly).IsTrue();
         window.Close();
     }
 }

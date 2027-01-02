@@ -52,8 +52,9 @@
               <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Counterclockwise" />
             </StackPanel>
             <StackPanel Spacing="8">
-              <cascadia:SeekArc Width="120" Height="120" StrokeThickness="10" IsReadOnly="True" Value="{Binding Volume}" />
-              <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Read-only gauge" />
+              <cascadia:ProgressRing Width="120" Height="120" StrokeThickness="10" StartAngle="210" SweepAngle="300"
+                                     IsIndeterminate="False" Value="{Binding Volume}" />
+              <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Gauge (ProgressRing)" />
             </StackPanel>
             <StackPanel Spacing="8">
               <cascadia:SeekArc Width="120" Height="120" IsEnabled="False" Value="50" />

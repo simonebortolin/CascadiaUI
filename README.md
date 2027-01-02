@@ -19,7 +19,7 @@ into one look that feels at home on Windows, macOS, Linux and Android:
 - **macOS touches.** Segmented "pill" tabs, rounded inset list rows, a soft focus ring on text fields, flat cards.
 - **Native caption buttons.** Windows keeps its own (snap layouts work), macOS keeps the traffic lights, and on Linux the theme draws flat Terminal-like ones.
 - **Feedback controls.** `BusyArea`, `ProgressRing` and toast notifications (`ToastHost` + `ToastManager`).
-- **Seek arc.** `SeekArc`, a circular slider that also works as a read-only gauge.
+- **Progress and values round a circle.** `ProgressRing` is a spinner, a percentage or a gauge; `SeekArc` is a circular slider. See [which one to use](#progress-and-values).
 
 It is built on top of Avalonia's `FluentTheme`. Every stock control keeps Fluent's tested templates,
 and Cascadia re-skins them through resources. Cascadia's own templates replace only the controls whose look
@@ -115,7 +115,63 @@ public ToastManager Toasts { get; } = new();
 Toasts.Show("Printed", "Label sent.", ToastSeverity.Success);    // auto-dismisses; click to dismiss
 ```
 
-## Seek arc
+## Progress and values
+
+Three controls show progress and one lets the user choose a value:
+
+- something is going on, and it blocks a part of the window → `BusyArea`
+- something is going on, or is at 62%, in a small space or round a circle → `ProgressRing`
+- the same, on a line → `ProgressBar`
+- the user chooses the value → `SeekArc` (or Avalonia's `Slider`, on a line)
+
+| | `ProgressRing` | `BusyArea` | `ProgressBar` | `SeekArc` |
+| --- | --- | --- | --- | --- |
+| **Comes from** | CascadiaUI | CascadiaUI | Avalonia, re-skinned | CascadiaUI |
+| **Shape** | circle or open arc | overlay with a spinner | line | circle or open arc |
+| **Unknown progress** | ✅ default | ✅ always | ✅ `IsIndeterminate="True"` | ❌ |
+| **Known value** | ✅ `IsIndeterminate="False"` | ❌ | ✅ default | ✅ always |
+| **Gauge (open arc)** | ✅ `StartAngle`, `SweepAngle` | ❌ | ❌ | use `ProgressRing` |
+| **The user can change it** | ❌ | ❌ | ❌ | ✅ pointer, touch, keyboard |
+| **Steps** | ❌ | ❌ | ❌ | ✅ `TickFrequency`, `IsSnapToTickEnabled` |
+| **Glides to a new value** | ✅ `AnimationDuration` | – | ❌ | ✅ `AnimationDuration`, not while dragging |
+| **On and off** | `IsActive` (spinner only) | `IsBusy` | `IsVisible` | `IsEnabled` |
+| **Text** | put a `TextBlock` over it | `BusyText` | `ShowProgressText="True"` | put a `TextBlock` over it |
+| **Wraps and dims content** | ❌ | ✅ | ❌ | ❌ |
+| **`Value` binds** | one-way | – | one-way | two-way |
+| **Takes the focus** | ❌ | ❌ | ❌ | ✅ |
+| **Screen readers** | progress bar, with the value when known | the spinner inside is a progress bar | progress bar | slider |
+| **Default size** | 28 × 28 | its content | the available width | 160 × 160 |
+
+`ProgressRing` and `SeekArc` share their look through the `ArcBase` class:
+
+| Property | What it does | `ProgressRing` | `SeekArc` |
+| --- | --- | --- | --- |
+| `Minimum`, `Maximum`, `Value` | the range and the value | 0, 100, 0 | 0, 100, 0 |
+| `StartAngle` | where the arc starts, degrees clockwise from the top | 0 | 210 |
+| `SweepAngle` | how much it covers, up to 360 | 360 | 300 |
+| `IsDirectionReversed` | grows counterclockwise | `False` | `False` |
+| `StrokeThickness` | thickness of the ring | 3 | 6 |
+| `Foreground`, `TrackBrush` | colours before and after the value | accent, track | accent, track |
+| `AnimationDuration` | time to reach a new value, zero to disable; `Value` itself changes at once | 0.2 s | 0.2 s |
+
+The spinner of `ProgressRing` always goes round the whole circle: the range, angles, direction and
+animation apply when `IsIndeterminate` is off.
+
+### ProgressRing
+
+```xml
+<!-- spinner -->
+<cascadia:ProgressRing />
+
+<!-- percentage: turn IsIndeterminate off once the progress is known -->
+<cascadia:ProgressRing IsIndeterminate="{Binding !IsProgressKnown}" Value="{Binding Progress}" />
+
+<!-- gauge -->
+<cascadia:ProgressRing Width="120" Height="120" StrokeThickness="10" StartAngle="210" SweepAngle="300"
+                       IsIndeterminate="False" Value="{Binding Temperature}" />
+```
+
+### SeekArc
 
 ```xml
 <Panel>
@@ -125,14 +181,9 @@ Toasts.Show("Printed", "Label sent.", ToastSeverity.Success);    // auto-dismiss
 </Panel>
 ```
 
-A `RangeBase` like `Slider`: `Value` binds two-way and the keyboard and screen readers work.
-
-- **Shape**: `StartAngle` (degrees clockwise from the top), `SweepAngle` (up to 360),
-  `IsDirectionReversed`, `StrokeThickness`, `ThumbSize`.
-- **Colours**: `Foreground` (selected part), `TrackBrush`, `ThumbBrush`.
+- **Thumb**: `ThumbSize` and `ThumbBrush`.
 - **Steps**: `TickFrequency` with `IsSnapToTickEnabled="True"`.
-- **Gauge**: `IsReadOnly="True"` hides the thumb and ignores input.
-- **Animation**: the arc glides to a new value in `AnimationDuration` (0.2 s, zero disables it), while `Value` changes at once.
+- **Keyboard**: arrows move by `SmallChange`, Page Up and Page Down by `LargeChange`, Home and End go to the ends.
 - **Final value**: `IsDragging` turns false when the user releases the thumb.
 
 It is the Avalonia counterpart of [MaterialSeekArc](https://github.com/simonebortolin/MaterialSeekArc) for Android.
