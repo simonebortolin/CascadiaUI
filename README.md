@@ -132,6 +132,7 @@ A `RangeBase` like `Slider`: `Value` binds two-way and the keyboard and screen r
 - **Colours**: `Foreground` (selected part), `TrackBrush`, `ThumbBrush`.
 - **Steps**: `TickFrequency` with `IsSnapToTickEnabled="True"`.
 - **Gauge**: `IsReadOnly="True"` hides the thumb and ignores input.
+- **Animation**: the arc glides to a new value in `AnimationDuration` (0.2 s, zero disables it), while `Value` changes at once.
 - **Final value**: `IsDragging` turns false when the user releases the thumb.
 
 It is the Avalonia counterpart of [MaterialSeekArc](https://github.com/simonebortolin/MaterialSeekArc) for Android.

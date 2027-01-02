@@ -516,6 +516,7 @@
     <Setter Property="ThumbBrush" Value="{DynamicResource CascadiaAccentBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource CascadiaTextPrimaryBrush}" />
     <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="AnimationDuration" Value="0:0:0.2" />
     <Setter Property="Width" Value="160" />
     <Setter Property="Height" Value="160" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />

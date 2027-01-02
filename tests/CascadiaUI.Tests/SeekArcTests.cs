@@ -23,6 +23,7 @@ public class SeekArcTests
         {
             Width = 200, Height = 200, StartAngle = 0, SweepAngle = 360, StrokeThickness = 10, ThumbSize = 20,
             Foreground = Brushes.Red, TrackBrush = Brushes.Lime, ThumbBrush = Brushes.Blue,
+            AnimationDuration = TimeSpan.Zero,
         };
         setup?.Invoke(arc);
         var window = new Window
@@ -197,6 +198,18 @@ public class SeekArcTests
     }
 
     [Test]
+    public async Task IsDragging_IsTrueForEveryChangeOfTheDrag()
+    {
+        var (window, arc) = Show();
+        var changes = new List<bool>();
+        arc.ValueChanged += (_, _) => changes.Add(arc.IsDragging);
+        Drag(window, 90, 100, 110);
+        await Assert.That(changes.Count).IsEqualTo(3);
+        await Assert.That(changes.All(dragging => dragging)).IsTrue();
+        window.Close();
+    }
+
+    [Test]
     public async Task ReadOnly_IgnoresPointerAndKeyboard()
     {
         var (window, arc) = Show(a => { a.Value = 30; a.IsReadOnly = true; });
@@ -294,6 +307,70 @@ public class SeekArcTests
         window.Close();
     }
 
+    // Long enough to never end during a test.
+    private static readonly TimeSpan Slow = TimeSpan.FromMinutes(1);
+
+    [Test]
+    public async Task Animation_ReachesTheNewValue_WhichChangesAtOnce()
+    {
+        var (window, arc) = Show(a => a.AnimationDuration = TimeSpan.FromMilliseconds(150));
+        Render(window);
+        arc.Value = 50;
+        await Assert.That(arc.Value).IsEqualTo(50);
+        await Assert.That(Render(window)(180, 90)).IsEqualTo(Colors.Lime);
+
+        var color = Render(window);
+        for (var i = 0; i < 100 && color(180, 90) != Colors.Blue; i++)
+        {
+            await Task.Delay(20);
+            color = Render(window);
+        }
+
+        await Assert.That(color(180, 90)).IsEqualTo(Colors.Blue);
+        await Assert.That(color(90, 90)).IsEqualTo(Colors.Red);
+        window.Close();
+    }
+
+    [Test]
+    public async Task Animation_RunsForPressesOnTheRing()
+    {
+        var (window, arc) = Show(a => a.AnimationDuration = Slow);
+        Tap(window, 180);
+        await Assert.That(arc.Value).IsEqualTo(50).Within(0.1);
+        await Assert.That(Render(window)(180, 90)).IsEqualTo(Colors.Lime);
+        window.Close();
+    }
+
+    [Test]
+    public async Task Animation_RunsForTheKeyboard()
+    {
+        var (window, arc) = Show(a => a.AnimationDuration = Slow);
+        arc.Focus();
+        window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
+        await Assert.That(arc.Value).IsEqualTo(100);
+        await Assert.That(Render(window)(180, 90)).IsEqualTo(Colors.Lime);
+        window.Close();
+    }
+
+    [Test]
+    public async Task Animation_DoesNotSlowDownDrags()
+    {
+        var (window, _) = Show(a => a.AnimationDuration = Slow);
+        Drag(window, 0, 30, 60, 90);
+        await Assert.That(Render(window)(90, 90)).IsEqualTo(Colors.Blue);
+        window.Close();
+    }
+
+    [Test]
+    public async Task Animation_DoesNotRunWhenFirstShownNorForANewRange()
+    {
+        var (window, arc) = Show(a => { a.AnimationDuration = Slow; a.Value = 50; });
+        await Assert.That(Render(window)(180, 90)).IsEqualTo(Colors.Blue);
+        arc.Maximum = 200;
+        await Assert.That(Render(window)(90, 90)).IsEqualTo(Colors.Blue);
+        window.Close();
+    }
+
     [Test]
     public async Task Theme_GivesColoursAndSize()
     {
@@ -305,6 +382,7 @@ public class SeekArcTests
         await Assert.That((arc.Foreground as ISolidColorBrush)?.Color).IsEqualTo(CascadiaTheme.Current!.Accent);
         await Assert.That(arc.TrackBrush).IsNotNull();
         await Assert.That(arc.ThumbBrush).IsNotNull();
+        await Assert.That(arc.AnimationDuration).IsEqualTo(TimeSpan.FromMilliseconds(200));
         window.Close();
     }
 

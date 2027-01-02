@@ -26,6 +26,15 @@ public partial class SeekArc : RangeBase, ICustomHitTest
     /// <summary>Position on the arc (0 to 1) of the last press or move of the current drag.</summary>
     private double? _lastFraction;
 
+    /// <summary>Position of the thumb as drawn, behind the value during an animation.</summary>
+    private double _shownFraction;
+    private double _animationStart;
+    private TimeSpan? _animationStartTime;
+    private bool _isAnimating;
+    /// <summary>Whether a press is moving the thumb to a point away from it.</summary>
+    private bool _isJumping;
+    private bool _isFrameRequested;
+
     /// <summary>Where the arc starts, in degrees clockwise from the top.</summary>
     [GeneratedStyledProperty(DefaultValue = 210)]
     public partial double StartAngle { get; set; }
@@ -64,6 +73,13 @@ public partial class SeekArc : RangeBase, ICustomHitTest
     [GeneratedStyledProperty]
     public partial bool IsSnapToTickEnabled { get; set; }
 
+    /// <summary>
+    /// How long the arc takes to reach a new value, zero for no animation. Only the drawing is
+    /// animated: <see cref="RangeBase.Value"/> changes at once. Dragging is never animated.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial TimeSpan AnimationDuration { get; set; }
+
     /// <summary>Whether the user is dragging: when it turns false the value is final.</summary>
     [GeneratedDirectProperty]
     public partial bool IsDragging { get; private set; }
@@ -72,7 +88,7 @@ public partial class SeekArc : RangeBase, ICustomHitTest
     {
         FocusableProperty.OverrideDefaultValue<SeekArc>(true);
         AffectsRender<SeekArc>(
-            MinimumProperty, MaximumProperty, ValueProperty, StartAngleProperty, SweepAngleProperty,
+            StartAngleProperty, SweepAngleProperty,
             IsDirectionReversedProperty, StrokeThicknessProperty, ThumbSizeProperty, IsReadOnlyProperty,
             ForegroundProperty, TrackBrushProperty, ThumbBrushProperty, BorderBrushProperty, BorderThicknessProperty);
         IsDraggingProperty.Changed.AddClassHandler<SeekArc>((arc, e) => arc.PseudoClasses.Set(":pressed", e.GetNewValue<bool>()));
@@ -101,16 +117,35 @@ public partial class SeekArc : RangeBase, ICustomHitTest
         }
 
         DrawArc(context, TrackBrush, 1);
-        DrawArc(context, Foreground, ValueFraction);
+        DrawArc(context, Foreground, _shownFraction);
         if (!IsReadOnly)
         {
             var border = BorderThickness.Top;
             var radius = (ThumbSize - border) / 2;
-            context.DrawEllipse(ThumbBrush, border > 0 ? new Pen(BorderBrush, border) : null, PointAt(ValueFraction), radius, radius);
+            context.DrawEllipse(ThumbBrush, border > 0 ? new Pen(BorderBrush, border) : null, PointAt(_shownFraction), radius, radius);
         }
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new SeekArcAutomationPeer(this);
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ValueProperty)
+        {
+            OnValueChanged();
+        }
+        else if (change.Property == MinimumProperty || change.Property == MaximumProperty)
+        {
+            ShowValue();
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ShowValue();
+    }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -122,12 +157,14 @@ public partial class SeekArc : RangeBase, ICustomHitTest
 
         // Grabbing the thumb starts a drag from the value, anywhere else is a jump to that point.
         var point = e.GetPosition(this);
-        _lastFraction = Distance(point, PointAt(ValueFraction)) <= RingWidth / 2 ? ValueFraction : null;
+        _lastFraction = Distance(point, PointAt(_shownFraction)) <= RingWidth / 2 ? ValueFraction : null;
         IsDragging = true;
+        _isJumping = _lastFraction is null;
         e.Pointer.Capture(this);
         e.PreventGestureRecognition(); // or a ScrollViewer would take the touch
         e.Handled = true;
         SelectPoint(point);
+        _isJumping = false;
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -177,6 +214,67 @@ public partial class SeekArc : RangeBase, ICustomHitTest
         }
 
         e.Handled = true;
+    }
+
+    private void OnValueChanged()
+    {
+        if (IsDragging && !_isJumping)
+        {
+            // Follow the pointer, or let the animation of the press end at the new value.
+            if (!_isAnimating)
+            {
+                ShowValue();
+            }
+        }
+        else if (IsLoaded && IsEffectivelyVisible && AnimationDuration > TimeSpan.Zero)
+        {
+            _animationStart = _shownFraction;
+            _animationStartTime = null;
+            _isAnimating = true;
+            RequestFrame();
+        }
+        else
+        {
+            ShowValue();
+        }
+    }
+
+    /// <summary>Draws the value as it is, ending the animation.</summary>
+    private void ShowValue()
+    {
+        _isAnimating = false;
+        _shownFraction = ValueFraction;
+        InvalidateVisual();
+    }
+
+    private void RequestFrame()
+    {
+        if (!_isFrameRequested && TopLevel.GetTopLevel(this) is { } topLevel)
+        {
+            _isFrameRequested = true;
+            topLevel.RequestAnimationFrame(OnFrame);
+        }
+    }
+
+    private void OnFrame(TimeSpan time)
+    {
+        _isFrameRequested = false;
+        if (!_isAnimating)
+        {
+            return;
+        }
+
+        _animationStartTime ??= time;
+        var progress = (time - _animationStartTime.Value) / AnimationDuration;
+        if (!(progress < 1)) // also when the duration has become zero
+        {
+            ShowValue();
+            return;
+        }
+
+        _shownFraction = _animationStart + (ValueFraction - _animationStart) * (1 - Math.Pow(1 - progress, 3));
+        InvalidateVisual();
+        RequestFrame();
     }
 
     private static double Distance(Point a, Point b) => Point.Distance(a, b);
